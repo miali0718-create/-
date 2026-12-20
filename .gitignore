@@ -1,0 +1,33 @@
+# 環境變數與金鑰
+.env
+.env.*
+*.pem
+*.key
+secrets*
+
+# Python 快取、建置與虛擬環境
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# 編輯器、備份與系統雜檔
+.vscode/
+.idea/
+*.bak
+*.tmp
+*.orig
+.DS_Store
+Thumbs.db
+
+# 向量索引、日誌與測試產出（防誤傳本機狀態或個資）
+*.log
+*.faiss
+*.sqlite*
+output/
+exports/
+tmp_test*

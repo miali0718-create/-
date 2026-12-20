@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>醫囑轉譯提醒照護決策平台｜FHIR-GenCare 互動系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #EFEAE0;
+      --bg-surface: #FAF7F0;
+      --bg-card: #FFFFFF;
+      --forest-dark: #143627;
+      --forest-main: #1B4332;
+      --forest-mid: #2D6A4F;
+      --forest-light: #D8F3DC;
+      --earth-brown: #5C4033;
+      --amber-bg: #FFF8E7;
+      --amber-border: #D97706;
+      --amber-text: #92400E;
+      --alert-red: #C1121F;
+      --alert-bg: #FFF0F1;
+      --text-primary: #1F2421;
+      --text-secondary: #4A5550;
+      --border-subtle: #DCD5C7;
+      --shadow-md: 0 12px 32px rgba(20, 54, 39, 0.10);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: var(--forest-dark);
+      color: #FAF7F0;
+      padding: 16px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .topbar-brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: var(--forest-light); color: var(--forest-dark);
+      font-family: 'JetBrains Mono', monospace; font-weight: 700;
+      font-size: 0.78rem; padding: 4px 10px; border-radius: 6px;
+    }
+    .topbar h1 { font-size: 1.25rem; font-weight: 900; }
+    .topbar-sub { font-size: 0.85rem; color: #B7E4C7; }
+
+    .mode-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem; font-weight: 700;
+      padding: 5px 12px; border-radius: 999px;
+      background: rgba(255,255,255,0.14); color: #D8F3DC;
+    }
+
+    .app-container {
+      max-width: 1380px; margin: 24px auto; padding: 0 20px 40px;
+      display: grid; grid-template-columns: 1fr 1.08fr; gap: 24px; align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-surface); border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-lg); padding: 22px 24px;
+      box-shadow: var(--shadow-md); display: flex; flex-direction: column; gap: 16px;
+    }
+
+    .panel-title {
+      font-size: 1.12rem; font-weight: 900; color: var(--forest-dark);
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 2px solid var(--border-subtle); padding-bottom: 10px;
+    }
+
+    .step-chip {
+      font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;
+      background: var(--forest-main); color: #FFFFFF; padding: 3px 9px; border-radius: 999px;
+    }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .preset-btn {
+      background: var(--bg-card); border: 1.5px solid var(--forest-mid);
+      color: var(--forest-dark); font-family: inherit; font-size: 0.84rem;
+      font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    }
+    .preset-btn:hover { background: var(--forest-light); }
+
+    .field-label { font-size: 0.9rem; font-weight: 700; color: var(--earth-brown); margin-bottom: 6px; display: block; }
+    .text-input, .patient-input {
+      width: 100%; font-family: inherit; font-size: 0.96rem; padding: 12px 14px;
+      border-radius: 10px; border: 2px solid var(--border-subtle); background: var(--bg-card);
+    }
+    .text-input { min-height: 112px; resize: vertical; line-height: 1.55; }
+
+    .analyze-btn {
+      width: 100%; background: var(--forest-main); color: #FFFFFF; border: none;
+      padding: 13px 18px; border-radius: 10px; font-family: inherit;
+      font-size: 1rem; font-weight: 900; cursor: pointer;
+    }
+    .analyze-btn:disabled { background: #6B7280; cursor: wait; }
+
+    .trace-tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--border-subtle); padding-bottom: 8px; }
+    .tab-btn {
+      background: transparent; border: 1.5px solid var(--border-subtle); color: var(--text-secondary);
+      font-family: inherit; font-size: 0.85rem; font-weight: 700; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--forest-main); color: #FFFFFF; border-color: var(--forest-main); }
+
+    .trace-box {
+      background: var(--bg-card); border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 14px; max-height: 330px; overflow-y: auto; font-size: 0.88rem;
+    }
+    .code-pre {
+      background: #1B2621; color: #B7E4C7; font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem; padding: 14px; border-radius: 10px; overflow-x: auto; white-space: pre-wrap;
+    }
+    .rag-item { border-left: 4px solid var(--forest-mid); background: #F4F9F5; padding: 10px 12px; border-radius: 8px; margin-bottom: 10px; }
+    .rag-item.conflict { border-left-color: var(--alert-red); background: var(--alert-bg); }
+    .rag-item.unknown { border-left-color: var(--amber-border); background: var(--amber-bg); }
+    .rag-term { font-family: 'JetBrains Mono', monospace; font-weight: 700; color: var(--forest-dark); font-size: 0.9rem; }
+    .rag-source { font-size: 0.78rem; color: var(--earth-brown); margin-top: 4px; }
+
+    .card-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .toggle-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill-toggle {
+      padding: 8px 13px; border-radius: 999px; border: 2px solid var(--forest-main);
+      background: #FFFFFF; color: var(--forest-main); font-family: inherit;
+      font-size: 0.86rem; font-weight: 700; cursor: pointer;
+    }
+    .pill-toggle.active { background: var(--forest-main); color: #FFFFFF; }
+
+    .care-card {
+      background: #FFFFFF; border: 3px solid var(--forest-main); border-radius: 18px;
+      padding: 22px 24px; box-shadow: 0 12px 28px rgba(27, 67, 50, 0.12);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .care-card.elder-mode { font-size: 1.24rem; }
+    .care-header { display: flex; justify-content: space-between; border-bottom: 2px solid var(--border-subtle); padding-bottom: 10px; }
+    .care-title { font-size: 1.25em; font-weight: 900; color: var(--forest-dark); }
+    .care-meta { font-size: 0.84em; color: var(--text-secondary); }
+    .offline-badge { background: var(--forest-light); color: var(--forest-dark); font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 8px; height: fit-content; }
+
+    .alert-box {
+      background: var(--alert-red); color: #FFFFFF; padding: 14px 16px; border-radius: 12px;
+      font-weight: 700; line-height: 1.48; display: flex; gap: 12px; align-items: flex-start;
+    }
+    .alert-box.amber { background: var(--amber-bg); color: var(--amber-text); border: 2px solid var(--amber-border); }
+    .back-trans-note { display: block; margin-top: 4px; font-size: 0.84em; font-weight: 500; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.45); }
+    .back-trans-note.dark { color: var(--forest-main); border-top-color: var(--border-subtle); }
+
+    .med-list { display: flex; flex-direction: column; gap: 10px; }
+    .med-item {
+      display: grid; grid-template-columns: 82px 1fr; gap: 14px; align-items: center;
+      background: var(--bg-surface); border: 1.5px solid var(--border-subtle); border-radius: 12px; padding: 12px 14px;
+    }
+    .time-badge { background: var(--forest-main); color: #FFFFFF; border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 0.78em; font-weight: 700; }
+    .time-badge .icon { display: block; font-size: 1.5rem; margin-bottom: 2px; }
+    .med-title { font-weight: 900; color: var(--forest-dark); }
+    .med-desc { color: var(--text-secondary); font-size: 0.92em; margin-top: 2px; }
+    .disclaimer-bar { font-size: 0.78em; color: var(--text-secondary); background: var(--bg-surface); padding: 8px 12px; border-radius: 8px; border: 1px dashed var(--border-subtle); }
+
+    .hitl-gate { background: var(--amber-bg); border: 2px solid var(--amber-border); border-radius: 12px; padding: 12px 16px; display: none; flex-direction: column; gap: 8px; color: var(--amber-text); font-size: 0.9rem; }
+    .hitl-gate.visible { display: flex; }
+    .download-btn { width: 100%; background: var(--earth-brown); color: #FFFFFF; border: none; padding: 13px 18px; border-radius: 10px; font-family: inherit; font-size: 1rem; font-weight: 900; cursor: pointer; }
+    .download-btn:disabled { background: #9CA3AF; cursor: not-allowed; }
+    .status-toast { font-size: 0.85rem; color: var(--forest-mid); font-weight: 700; text-align: center; min-height: 20px; }
+
+    @media (max-width: 980px) { .app-container { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="brand-badge">FHIR-GenCare</span>
+      <div>
+        <h1>醫囑轉譯提醒照護決策平台</h1>
+        <div class="topbar-sub">Python FastAPI ＋ Hybrid RAG (FAISS) × OpenAI Pydantic Structured Output</div>
+      </div>
+    </div>
+    <div class="mode-pill" id="engineStatusPill">引擎偵測中...</div>
+  </header>
+
+  <main class="app-container">
+    <section class="panel">
+      <div class="panel-title">
+        <span>① 輸入跨科醫囑與臨床簡寫筆記</span>
+        <span class="step-chip">INPUT</span>
+      </div>
+
+      <div>
+        <span class="field-label">快速載入測試案例：</span>
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-preset="gastro">案例 A：胃鏡 NPO ＋ 血壓藥衝突</button>
+          <button type="button" class="preset-btn" data-preset="diabetes">案例 B：NPO ＋ 血糖藥高風險</button>
+          <button type="button" class="preset-btn" data-preset="unknown">案例 C：含冷門縮寫 SJS（防呆鎖）</button>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div>
+          <label class="field-label" for="patientName">長輩稱呼</label>
+          <input class="patient-input" id="patientName" type="text" value="王奶奶" />
+        </div>
+        <div>
+          <label class="field-label" for="deptText">看診科別</label>
+          <input class="patient-input" id="deptText" type="text" value="腸胃內科 ＋ 心血管內科" />
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="orderInput">非結構化醫囑文字（支援中英夾雜與拉丁縮寫）</label>
+        <textarea class="text-input" id="orderInput">明日早上 08:00 照胃鏡，今晚 00:00 後 NPO；降血壓藥 p.o. qd 07:00，胃部保護錠 tid p.c.，若解黑便即刻 ER。</textarea>
+      </div>
+
+      <button type="button" class="analyze-btn" id="analyzeBtn">⚡ 執行 Hybrid RAG 檢索 ＋ 轉譯 FHIR R4 照護卡</button>
+
+      <div class="panel-title" style="margin-top: 6px;">
+        <span>② AI 推理追蹤面板（Developer / Professor View）</span>
+        <span class="step-chip">TRACE</span>
+      </div>
+
+      <div class="trace-tabs">
+        <button type="button" class="tab-btn active" data-tab="ragTab">RAG 命中紀錄與出處</button>
+        <button type="button" class="tab-btn" data-tab="fhirTab">HL7 FHIR R4 JSON</button>
+      </div>
+
+      <div class="trace-box" id="ragTab"></div>
+      <div class="trace-box" id="fhirTab" style="display: none;">
+        <pre class="code-pre" id="fhirJsonOutput"></pre>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <span>③ 無障礙多語照護卡片（離線 PNG 輸出）</span>
+        <span class="step-chip">OUTPUT</span>
+      </div>
+
+      <div class="card-toolbar">
+        <div class="toggle-group">
+          <button type="button" class="pill-toggle active" id="langZhBtn">🇹🇼 繁體中文（家屬）</button>
+          <button type="button" class="pill-toggle" id="langIdBtn">🇮🇩 印尼文＋回譯核對（看護）</button>
+        </div>
+        <button type="button" class="pill-toggle" id="elderModeBtn">🔍 24pt 特大字體</button>
+      </div>
+
+      <article class="care-card" id="careCardTarget">
+        <div class="care-header">
+          <div>
+            <div class="care-title" id="cardTitle">王奶奶｜跨科整合照護卡</div>
+            <div class="care-meta" id="cardMeta">整合科別：腸胃內科 ＋ 心血管內科</div>
+          </div>
+          <span class="offline-badge">PNG 離線版</span>
+        </div>
+
+        <div id="alertContainer"></div>
+        <div class="med-list" id="medListContainer"></div>
+
+        <div class="disclaimer-bar" id="cardDisclaimer">
+          ※ 本卡為居家照護溝通輔助與衝突預警工具，非屬醫療診斷。實際用藥調整仍須向原開立醫師或藥師確認。
+        </div>
+      </article>
+
+      <div class="hitl-gate" id="hitlGate">
+        <div id="hitlReasonText"></div>
+        <label style="display:flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;">
+          <input type="checkbox" id="hitlCheckbox" />
+          <span>我已向藥師／醫師確認上述未知縮寫與翻譯語意無誤，同意解鎖匯出。</span>
+        </label>
+      </div>
+
+      <button type="button" class="download-btn" id="downloadPngBtn">💾 一鍵匯出照護卡為離線 PNG 圖片</button>
+      <div class="status-toast" id="statusToast"></div>
+    </section>
+  </main>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000/api/analyze";
+    const PRESETS = {
+      gastro: { patient: "王奶奶", dept: "腸胃內科 ＋ 心血管內科", text: "明日早上 08:00 照胃鏡，今晚 00:00 後 NPO；降血壓藥 p.o. qd 07:00，胃部保護錠 tid p.c.，若解黑便即刻 ER。" },
+      diabetes: { patient: "王爺爺", dept: "新陳代謝科 ＋ 影像醫學部", text: "明日抽血與腹部超音波，今晚 00:00 後 NPO；降血糖藥 p.o. qd 07:00，請注意低血糖風險，必要時立即 ER。" },
+      unknown: { patient: "林奶奶", dept: "皮膚科 ＋ 一般內科", text: "口服抗發炎藥 p.o. tid p.c.，若出現 SJS 徵兆立即停藥並 1W F/U 回診追蹤。" }
+    };
+
+    let currentLang = "zh";
+    let lastData = null;
+
+    // 離線備援模擬器（當未啟動 uvicorn app:app 時自動啟用）
+    function offlineFallback(patient, dept, rawOrder) {
+      const hasNPO = /\bNPO\b|禁食/i.test(rawOrder);
+      const hasBP = /血壓藥|降壓/.test(rawOrder);
+      const hasDM = /血糖藥|糖尿病|胰島素/.test(rawOrder);
+      const hasSJS = /\bSJS\b/i.test(rawOrder);
+
+      return {
+        mode: "OFFLINE_FALLBACK",
+        card: {
+          has_conflict: hasNPO && (hasBP || hasDM),
+          severity: hasNPO && hasDM ? "CRITICAL" : (hasNPO && hasBP ? "HIGH" : "NONE"),
+          conflict_zh: hasNPO && hasDM
+            ? "【高風險衝突】禁食（NPO）期間切勿服用降血糖藥，以免嚴重低血糖！報到時請立即告知醫護人員。"
+            : (hasNPO && hasBP ? "【重要衝突提醒】今晚 00:00 後禁食禁水（NPO），明早 07:00 血壓藥請先暫緩並於報到時詢問護理師。" : ""),
+          conflict_id: hasNPO && hasDM
+            ? "PERINGATAN BAHAYA! Saat puasa (NPO), JANGAN minum obat diabetes agar gula darah tidak turun drastis."
+            : (hasNPO && hasBP ? "PERINGATAN KONFLIK! Puasa mulai 00:00 (NPO). Tunda obat darah tinggi jam 07:00 dan tanyakan perawat." : ""),
+          conflict_back_zh: hasNPO && hasDM
+            ? "危險警告！禁食期間切勿服用糖尿病藥以免血糖驟降。"
+            : (hasNPO && hasBP ? "衝突警告！00:00 起禁食，明早 07:00 暫緩血壓藥並詢問護理師。" : ""),
+          med_cards: [
+            {
+              icon: hasNPO ? "☀️" : "💊",
+              time_zh: hasNPO ? "早上 07:00" : "依醫囑時段",
+              time_id: hasNPO ? "Pagi 07:00" : "Sesuai jadwal",
+              title_zh: hasDM ? "降血糖藥（p.o. qd）" : (hasBP ? "降血壓藥（p.o. qd）" : "口服藥物（p.o. tid p.c.）"),
+              desc_zh: hasNPO ? "遇明日 NPO 禁食，明早 7 點暫緩服藥，報到時請向護理師確認。" : "請依醫師指示按時服用。",
+              title_id: hasDM ? "Obat Diabetes (p.o. qd)" : (hasBP ? "Obat Darah Tinggi (p.o. qd)" : "Obat Oral (p.o. tid p.c.)"),
+              desc_id: hasNPO ? "Karena besok puasa NPO, tunda minum jam 7 pagi, tanya perawat." : "Minum sesuai petunjuk dokter.",
+              back_zh: hasNPO ? "因明日禁食 NPO，暫緩明早 7 點服藥，詢問護理師。" : "依醫師指示服用。"
+            }
+          ],
+          fhir_bundle_json: JSON.stringify({
+            resourceType: "Bundle",
+            type: "collection",
+            note: "離線模擬輸出（啟動 uvicorn 後將由 OpenAI Pydantic 動態生成）",
+            entry: [{ resource: { resourceType: "MedicationRequest", subject: { display: patient }, dosageInstruction: [{ text: rawOrder }] } }]
+          }, null, 2),
+          requires_human_review: hasSJS,
+          flagged_terms: hasSJS ? ["SJS"] : [],
+          review_reason: hasSJS ? "醫囑包含未收錄於基礎字典的縮寫「SJS」，請向藥師確認後再匯出。" : ""
+        },
+        rag_trace: {
+          exact_hits: [
+            ...(hasNPO ? [{ id: "LEX-001", term: "NPO", tw_meaning: "禁食禁水", id_meaning: "Puasa makan dan minum", source: "衛福部《就醫通譯詞彙手冊（印尼語版）》" }] : []),
+            ...(hasBP || hasDM ? [{ id: "LEX-002", term: "p.o. qd", tw_meaning: "每日一次口服", id_meaning: "Sehari sekali (oral)", source: "HL7 FHIR R4 / TFDA" }] : [])
+          ],
+          vector_hits: [],
+          best_distance: 0.42,
+          is_low_confidence: hasSJS
+        }
+      };
+    }
+
+    async function runAnalyze() {
+      const btn = document.getElementById("analyzeBtn");
+      const pill = document.getElementById("engineStatusPill");
+      const patient = document.getElementById("patientName").value.trim() || "王奶奶";
+      const dept = document.getElementById("deptText").value.trim() || "跨科整合門診";
+      const rawOrder = document.getElementById("orderInput").value.trim();
+
+      btn.disabled = true;
+      btn.textContent = "⏳ 正在執行 RAG 檢索與 LLM 轉譯...";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ patient_name: patient, dept: dept, raw_order: rawOrder })
+        });
+        if (!res.ok) throw new Error("API 回應錯誤");
+        const data = await res.json();
+        function applyAuditAndControls(data) {
+  if (!data || data.error) {
+    alert("分析失敗：" + (data?.error || "未收到有效回應"));
+    return false;
+  }
+
+  const privacy = data.privacy_audit || { phi_flags: [] };
+  const fhir = data.fhir_audit || { valid: false, detail: "缺少 FHIR 稽核資訊" };
+  const rag = data.rag_trace || {};
+  const card = data.card || {};
+  const version = rag.exact_hits?.[0]?.version || "2026.1";
+  const threshold = rag.threshold ?? 1.1;
+
+  const bannerHtml = `
+    <div id="auditBanner" style="margin:12px 0;padding:12px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font-size:16px;line-height:1.6;">
+      <div><strong>🔒 個資遮罩：</strong>${
+        privacy.phi_flags.length
+          ? `<span style="color:#b91c1c;">已遮罩（${privacy.phi_flags.join("、")}）</span>`
+          : `<span style="color:#15803d;">未偵測到明碼個資</span>`
+      }</div>
+      <div><strong>📋 FHIR R4：</strong>${
+        fhir.valid
+          ? `<span style="color:#15803d;">通過（${fhir.detail}）</span>`
+          : `<span style="color:#b91c1c;">未通過（${fhir.detail}）</span>`
+      }</div>
+      <div><strong>📚 RAG 證據：</strong>版本 ${version}｜距離門檻 ${threshold}</div>
+      <div><strong>🌐 回譯核對：</strong>印尼文衛教與衝突說明須搭配繁中回譯由家屬或醫護確認</div>
+    </div>
+  `;
+
+  const existing = document.getElementById("auditBanner");
+  if (existing) {
+    existing.outerHTML = bannerHtml;
+  } else {
+    const mount = document.getElementById("resultArea") || document.body;
+    mount.insertAdjacentHTML("afterbegin", bannerHtml);
+  }
+
+  const exportBtn =
+    document.getElementById("exportPngBtn") ||
+    document.getElementById("exportBtn") ||
+    document.querySelector("[data-export-png]");
+  if (exportBtn) {
+    const shouldLock = Boolean(card.requires_human_review) || !fhir.valid;
+    exportBtn.disabled = shouldLock;
+    exportBtn.style.opacity = shouldLock ? "0.5" : "1";
+    exportBtn.style.cursor = shouldLock ? "not-allowed" : "pointer";
+    exportBtn.title = shouldLock
+      ? "尚未通過安全或 FHIR 檢核，需完成人工複核後才可匯出"
+      : "可匯出照護卡";
+  }
+  return true;
+}
+        data.mode = "LIVE_FASTAPI";
+        lastData = { ...data, patient, dept };
+        pill.textContent = "🟢 已連線 FastAPI + Hybrid RAG";
+      } catch (err) {
+        const fb = offlineFallback(patient, dept, rawOrder);
+        lastData = { ...fb, patient, dept };
+        pill.textContent = "🟡 離線備援模擬模式";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "⚡ 執行 Hybrid RAG 檢索 ＋ 轉譯 FHIR R4 照護卡";
+        renderUI();
+      }
+    }
+
+    function renderUI() {
+      if (!lastData) return;
+      const { card, rag_trace, patient, dept } = lastData;
+
+      // RAG Trace
+      const ragTab = document.getElementById("ragTab");
+      let html = `<div style="margin-bottom:8px;font-weight:700;color:var(--forest-main);">最佳 FAISS 向量距離（越小越相似）：${rag_trace.best_distance}</div>`;
+      if (card.requires_human_review) {
+        html += `<div class="rag-item unknown"><div class="rag-term">⚠️ 觸發 Human-in-the-Loop 鎖定</div><div>${card.review_reason}</div></div>`;
+      }
+      (rag_trace.exact_hits || []).forEach(h => {
+        html += `<div class="rag-item"><div class="rag-term">✓ Regex 精準命中 [${h.id}] ${h.term}</div><div>${h.tw_meaning} / <em>${h.id_meaning}</em></div><div class="rag-source">來源：${h.source}</div></div>`;
+      });
+      (rag_trace.vector_hits || []).forEach(v => {
+        html += `<div class="rag-item"><div class="rag-term">🔎 FAISS 向量命中 (L2=${v.l2_distance})</div><div>${v.content}</div></div>`;
+      });
+      ragTab.innerHTML = html;
+
+      document.getElementById("fhirJsonOutput").textContent = card.fhir_bundle_json;
+
+      // Care Card
+      document.getElementById("cardTitle").textContent = currentLang === "zh" ? `${patient}｜跨科整合照護卡` : `${patient}｜Kartu Perawatan Terpadu`;
+      document.getElementById("cardMeta").textContent = currentLang === "zh" ? `整合科別：${dept}` : `Poli: ${dept}`;
+
+      const alertContainer = document.getElementById("alertContainer");
+      alertContainer.innerHTML = "";
+      if (card.has_conflict && card.conflict_zh) {
+        alertContainer.innerHTML += `<div class="alert-box"><span style="font-size:1.5em;">🚨</span><div>${
+          currentLang === "zh" ? card.conflict_zh : `${card.conflict_id}<span class="back-trans-note">[回譯核對] ${card.conflict_back_zh}</span>`
+        }</div></div>`;
+      }
+      if (card.requires_human_review) {
+        alertContainer.innerHTML += `<div class="alert-box amber"><span style="font-size:1.4em;">⚠️</span><div>${
+          card.review_reason || "偵測到未知醫療縮寫，請向藥師確認後再匯出。"
+        }</div></div>`;
+      }
+
+      document.getElementById("medListContainer").innerHTML = (card.med_cards || []).map(m => `
+        <div class="med-item">
+          <div class="time-badge"><span class="icon">${m.icon}</span>${currentLang === "zh" ? m.time_zh : m.time_id}</div>
+          <div>
+            <div class="med-title">${currentLang === "zh" ? m.title_zh : m.title_id}</div>
+            <div class="med-desc">${currentLang === "zh" ? m.desc_zh : `${m.desc_id}<span class="back-trans-note dark">[回譯核對] ${m.back_zh}</span>`}</div>
+          </div>
+        </div>
+      `).join("");
+
+      const hitlGate = document.getElementById("hitlGate");
+      const hitlCheckbox = document.getElementById("hitlCheckbox");
+      const dlBtn = document.getElementById("downloadPngBtn");
+      if (card.requires_human_review) {
+        hitlGate.classList.add("visible");
+        document.getElementById("hitlReasonText").textContent = `🔒 已鎖定匯出：${card.review_reason}`;
+        hitlCheckbox.checked = false;
+        dlBtn.disabled = true;
+      } else {
+        hitlGate.classList.remove("visible");
+        dlBtn.disabled = false;
+      }
+    }
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const p = PRESETS[btn.dataset.preset];
+        document.getElementById("patientName").value = p.patient;
+        document.getElementById("deptText").value = p.dept;
+        document.getElementById("orderInput").value = p.text;
+        runAnalyze();
+      });
+    });
+
+    document.getElementById("analyzeBtn").addEventListener("click", runAnalyze);
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("ragTab").style.display = btn.dataset.tab === "ragTab" ? "block" : "none";
+        document.getElementById("fhirTab").style.display = btn.dataset.tab === "fhirTab" ? "block" : "none";
+      });
+    });
+
+    document.getElementById("langZhBtn").addEventListener("click", () => {
+      currentLang = "zh";
+      document.getElementById("langZhBtn").classList.add("active");
+      document.getElementById("langIdBtn").classList.remove("active");
+      renderUI();
+    });
+    document.getElementById("langIdBtn").addEventListener("click", () => {
+      currentLang = "id";
+      document.getElementById("langIdBtn").classList.add("active");
+      document.getElementById("langZhBtn").classList.remove("active");
+      renderUI();
+    });
+    document.getElementById("elderModeBtn").addEventListener("click", (e) => {
+      const active = document.getElementById("careCardTarget").classList.toggle("elder-mode");
+      e.target.classList.toggle("active", active);
+    });
+    document.getElementById("hitlCheckbox").addEventListener("change", (e) => {
+      document.getElementById("downloadPngBtn").disabled = !e.target.checked;
+    });
+    document.getElementById("downloadPngBtn").addEventListener("click", async () => {
+      const toast = document.getElementById("statusToast");
+      const target = document.getElementById("careCardTarget");
+      toast.textContent = "正在產生高解析度 PNG 照護卡...";
+      try {
+        const canvas = await html2canvas(target, { scale: 2, backgroundColor: "#FFFFFF" });
+        const link = document.createElement("a");
+        link.download = `FHIR-GenCare-${lastData ? lastData.patient : "card"}-${currentLang}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+        toast.textContent = "✓ PNG 照護卡已成功下載！";
+      } catch (err) {
+        toast.textContent = "匯出失敗，請確認 html2canvas CDN 是否正常載入。";
+      }
+    });
+
+    runAnalyze();
+  </script>
+</body>
+</html>

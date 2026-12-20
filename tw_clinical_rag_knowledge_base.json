@@ -1,0 +1,353 @@
+{
+  "metadata": {
+    "knowledge_base_name": "台灣臨床醫囑轉譯與跨科衝突檢索知識庫 (TW-Clinical-FHIR-RAG)",
+    "version": "1.0.0",
+    "fhir_standard": "HL7 FHIR R4 (MedicationRequest / ServiceRequest / DetectedIssue)",
+    "supported_languages": [
+      "zh-TW",
+      "en",
+      "id-ID"
+    ],
+    "author": "李沛妍 (高醫醫管資三)",
+    "primary_references": [
+      "衛生福利部《新住民及外籍人士就醫通譯詞彙手冊（印尼語版）》",
+      "勞動部勞動力發展署《外籍看護工健康照護手冊（中印雙語對照版）》",
+      "衛生福利部食品藥物管理署（TFDA）藥袋標示規範與醫學中心臨床縮寫表",
+      "HL7 FHIR R4 Official ValueSet (TimingAbbreviation / EventTiming / MedicationRequest)"
+    ]
+  },
+  "clinical_lexicon": [
+    {
+      "id": "LEX-001",
+      "term": "NPO",
+      "aliases": [
+        "N.P.O.",
+        "nil per os",
+        "禁食"
+      ],
+      "category": "檢查前準備與飲食禁忌",
+      "tw_meaning": "禁食禁水（連白開水、口香糖都不能吃喝）",
+      "id_meaning": "Puasa makan dan minum total (termasuk air putih)",
+      "id_back_to_zh": "完全禁食和禁水（包括白開水）",
+      "fhir_mapping": {
+        "resourceType": "ServiceRequest",
+        "patientInstruction": "NPO (Nothing by mouth)",
+        "code": "fasting-instruction"
+      },
+      "context_note": "常見於胃鏡、大腸鏡、腹部超音波、抽血或手術前；例如 'NPO after 00:00' 代表午夜12點起禁止任何飲食與飲水。",
+      "sources": [
+        "衛生福利部《新住民及外籍人士就醫通譯詞彙手冊（印尼語版）》- 檢查與手術衛教篇",
+        "臨床護理常用醫囑縮寫規範（Nil Per Os 定義）"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-002",
+      "term": "p.o.",
+      "aliases": [
+        "PO",
+        "per os",
+        "口服"
+      ],
+      "category": "給藥途徑",
+      "tw_meaning": "經口服用（搭配溫開水吞服）",
+      "id_meaning": "Diminum melalui mulut (oral)",
+      "id_back_to_zh": "經由嘴巴服用（口服）",
+      "fhir_mapping": {
+        "resourceType": "MedicationRequest",
+        "dosageInstruction.route.coding.code": "PO",
+        "dosageInstruction.route.coding.display": "Swallow, oral"
+      },
+      "context_note": "若同時存在 NPO（禁食禁水）醫囑，口服藥物必須經醫療人員評估是否暫停或僅配極少量水。",
+      "sources": [
+        "HL7 FHIR R4 ValueSet: RouteOfAdministration (PO)",
+        "勞動部勞動力發展署《外籍看護工健康照護手冊》- 用藥安全篇"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-003",
+      "term": "qd",
+      "aliases": [
+        "QD",
+        "q.d.",
+        "每天一次"
+      ],
+      "category": "給藥頻率",
+      "tw_meaning": "每日一次（通常固定於每天同一時間服用）",
+      "id_meaning": "Sehari sekali (1 kali sehari)",
+      "id_back_to_zh": "一天一次（每日1次）",
+      "fhir_mapping": {
+        "resourceType": "MedicationRequest",
+        "dosageInstruction.timing.code.coding.code": "QD",
+        "dosageInstruction.timing.repeat": {
+          "frequency": 1,
+          "period": 1,
+          "periodUnit": "d"
+        }
+      },
+      "context_note": "降血壓藥常見醫囑為 'p.o. qd 07:00'，代表每天早上7點口服一次。",
+      "sources": [
+        "HL7 FHIR R4 TimingAbbreviation (QD)",
+        "衛生福利部食品藥物管理署（TFDA）藥袋標示規範"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-004",
+      "term": "tid",
+      "aliases": [
+        "TID",
+        "t.i.d.",
+        "三餐",
+        "一天三次"
+      ],
+      "category": "給藥頻率",
+      "tw_meaning": "每日三次（通常配合早、中、晚三餐時段）",
+      "id_meaning": "Sehari tiga kali (3 kali sehari: pagi, siang, malam)",
+      "id_back_to_zh": "一天三次（每日3次：早、午、晚）",
+      "fhir_mapping": {
+        "resourceType": "MedicationRequest",
+        "dosageInstruction.timing.code.coding.code": "TID",
+        "dosageInstruction.timing.repeat": {
+          "frequency": 3,
+          "period": 1,
+          "periodUnit": "d"
+        }
+      },
+      "context_note": "台灣藥袋常寫 'tid p.c.' 代表三餐飯後各服用一次。",
+      "sources": [
+        "HL7 FHIR R4 TimingAbbreviation (TID)",
+        "勞動部勞動力發展署《外籍看護工健康照護手冊》- 用藥時間對照表"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-005",
+      "term": "p.c.",
+      "aliases": [
+        "PC",
+        "pc",
+        "飯後"
+      ],
+      "category": "服藥與進食關係",
+      "tw_meaning": "飯後服用（進食完畢後 30 分鐘內服用）",
+      "id_meaning": "Diminum sesudah makan (dalam 30 menit setelah makan)",
+      "id_back_to_zh": "飯後服用（進食後30分鐘內）",
+      "fhir_mapping": {
+        "resourceType": "MedicationRequest",
+        "dosageInstruction.timing.repeat.when": [
+          "PC"
+        ]
+      },
+      "context_note": "可減少藥物對胃黏膜的刺激；若長輩該餐未進食，需確認該藥物是否可空腹服用。",
+      "sources": [
+        "HL7 FHIR R4 EventTiming (PC - Post Cibum)",
+        "衛福部食藥署（TFDA）用藥指導衛教單張"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-006",
+      "term": "a.c.",
+      "aliases": [
+        "AC",
+        "ac",
+        "飯前",
+        "空腹"
+      ],
+      "category": "服藥與進食關係",
+      "tw_meaning": "飯前服用（用餐前 30 至 60 分鐘空腹服用）",
+      "id_meaning": "Diminum sebelum makan (30-60 menit sebelum makan, perut kosong)",
+      "id_back_to_zh": "飯前服用（用餐前30-60分鐘空腹）",
+      "fhir_mapping": {
+        "resourceType": "MedicationRequest",
+        "dosageInstruction.timing.repeat.when": [
+          "AC"
+        ]
+      },
+      "context_note": "常見於部分降血糖藥、胃藥或甲狀腺素。",
+      "sources": [
+        "HL7 FHIR R4 EventTiming (AC - Ante Cibum)",
+        "勞動部勞動力發展署《外籍看護工健康照護手冊》"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-007",
+      "term": "HS",
+      "aliases": [
+        "h.s.",
+        "hs",
+        "睡前"
+      ],
+      "category": "服藥時間",
+      "tw_meaning": "睡前服用（就寢前 30 分鐘服用）",
+      "id_meaning": "Diminum sebelum tidur malam",
+      "id_back_to_zh": "晚上睡覺前服用",
+      "fhir_mapping": {
+        "resourceType": "MedicationRequest",
+        "dosageInstruction.timing.repeat.when": [
+          "HS"
+        ]
+      },
+      "context_note": "常見於鎮靜安眠藥、部分降血脂藥或攝護腺用藥，服藥後應避免下床走動以防跌倒。",
+      "sources": [
+        "HL7 FHIR R4 EventTiming (HS - Hora Somni)",
+        "台灣醫學中心藥劑部常用醫囑縮寫對照表"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-008",
+      "term": "PRN",
+      "aliases": [
+        "p.r.n.",
+        "prn",
+        "需要時"
+      ],
+      "category": "給藥頻率",
+      "tw_meaning": "需要時才服用（有症狀如疼痛、發燒時才吃，非每天固定吃）",
+      "id_meaning": "Diminum hanya jika perlu (saat gejala muncul seperti nyeri atau demam)",
+      "id_back_to_zh": "僅在需要時服用（出現疼痛或發燒等症狀時）",
+      "fhir_mapping": {
+        "resourceType": "MedicationRequest",
+        "dosageInstruction.asNeededBoolean": true
+      },
+      "context_note": "台灣門診常見寫法如 '1# q6h PRN for fever'，代表發燒時每6小時可吃1顆，退燒後即停止。",
+      "sources": [
+        "HL7 FHIR R4 Dosage.asNeededBoolean (Pro Re Nata)",
+        "衛福部食藥署（TFDA）藥袋標示規範"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-009",
+      "term": "ER",
+      "aliases": [
+        "E.R.",
+        "急診",
+        "掛急診"
+      ],
+      "category": "緊急就醫警示",
+      "tw_meaning": "急診室（出現危險徵兆時需立即前往醫院急診）",
+      "id_meaning": "Instalasi Gawat Darurat (IGD / UGD)",
+      "id_back_to_zh": "醫院急診室（IGD / UGD）",
+      "fhir_mapping": {
+        "resourceType": "CarePlan",
+        "activity.detail.code": "emergency-department-referral"
+      },
+      "context_note": "台灣醫師衛教筆記常見 '解黑便即刻 ER' 或 '胸悶喘不過氣 ER'，屬於高優先級紅色警示。",
+      "sources": [
+        "衛生福利部《新住民及外籍人士就醫通譯詞彙手冊（印尼語版）》- 急診就醫篇",
+        "台灣臨床病歷常用縮寫表（Emergency Room）"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "id": "LEX-010",
+      "term": "F/U",
+      "aliases": [
+        "FU",
+        "f/u",
+        "回診",
+        "追蹤"
+      ],
+      "category": "回診追蹤",
+      "tw_meaning": "門診回診追蹤（依指定時間返回醫院複診）",
+      "id_meaning": "Kontrol kembali ke poliklinik dokter",
+      "id_back_to_zh": "返回醫師門診追蹤檢查",
+      "fhir_mapping": {
+        "resourceType": "Appointment",
+        "appointmentType": "FOLLOWUP"
+      },
+      "context_note": "台灣病歷常寫 '1W F/U'（一週後回診）或 '2W F/U'（兩週後回診）。",
+      "sources": [
+        "HL7 FHIR R4 AppointmentType (FOLLOWUP)",
+        "台灣臨床病歷常用縮寫表（Follow-up）"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    }
+  ],
+  "conflict_rules": [
+    {
+      "rule_id": "CONF-001",
+      "conflict_name": "檢查前禁食禁水 (NPO) 與晨間口服藥物 (PO) 衝突",
+      "severity": "HIGH",
+      "trigger_conditions": {
+        "condition_a": "ServiceRequest 包含 NPO（禁食禁水）時段",
+        "condition_b": "MedicationRequest 包含落在 NPO 時段內的口服藥物（route: PO）"
+      },
+      "clinical_guidance_zh": "禁食禁水（NPO）期間原則上不可進食與飲水。慢性病藥物（如降血壓藥）是否需在檢查當日清晨配極少量開水服用，或必須暫停一次，需依檢查項目與原開立醫師指示確認，切勿自行決定吞服大量開水或擅自停用所有藥物。",
+      "clinical_guidance_id": "Selama masa puasa (NPO), dilarang makan dan minum. Untuk obat rutin pagi (seperti obat darah tinggi), tunda dulu dan tanyakan kepada perawat/dokter saat pendaftaran pemeriksaan. Jangan minum banyak air.",
+      "id_back_to_zh": "禁食（NPO）期間禁止飲食喝水。晨間常規藥物（如降血壓藥）請先暫緩，並於檢查報到時詢問護理師或醫師，切勿喝大量開水。",
+      "fhir_flag": "NPO_MEDICATION_SCHEDULE_CONFLICT",
+      "sources": [
+        "醫學中心內視鏡室／影像醫學部檢查前禁食與慢性病用藥衛教規範",
+        "衛生福利部《新住民及外籍人士就醫通譯詞彙手冊（印尼語版）》"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "rule_id": "CONF-002",
+      "conflict_name": "禁食狀態 (NPO) 與降血糖藥物併用之低血糖風險",
+      "severity": "CRITICAL",
+      "trigger_conditions": {
+        "condition_a": "ServiceRequest 包含 NPO（禁食禁水）",
+        "condition_b": "MedicationRequest 包含降血糖藥（Antidiabetic / Insulin）"
+      },
+      "clinical_guidance_zh": "高風險警示！禁食（NPO）未進食期間若照常服用降血糖藥或施打胰島素，極易引發嚴重低血糖昏迷。檢查當日早晨應暫停降血糖藥物，並隨身攜帶糖果或葡萄糖水備用，報到時立即告知醫護人員。",
+      "clinical_guidance_id": "PERINGATAN BAHAYA! Saat puasa (NPO), JANGAN minum obat diabetes atau suntik insulin karena berisiko hipoglikemia berat (gula darah turun drastis). Segera beri tahu perawat saat tiba di rumah sakit.",
+      "id_back_to_zh": "危險警告！禁食（NPO）期間切勿服用糖尿病藥物或注射胰島素，以免發生嚴重低血糖。抵達醫院時請立即告知護理師。",
+      "fhir_flag": "CRITICAL_HYPOGLYCEMIA_RISK_UNDER_NPO",
+      "sources": [
+        "中華民國糖尿病學會／醫學中心住院與門診檢查前降血糖藥物調整指引",
+        "勞動部勞動力發展署《外籍看護工健康照護手冊》- 糖尿病照護篇"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    },
+    {
+      "rule_id": "CONF-003",
+      "conflict_name": "飯後藥物 (p.c.) 遇患者未進食情境",
+      "severity": "MEDIUM",
+      "trigger_conditions": {
+        "condition_a": "MedicationRequest 指定 timing 為 PC（飯後服用）",
+        "condition_b": "患者因檢查禁食或食慾不振未進食"
+      },
+      "clinical_guidance_zh": "標示為飯後（p.c.）的藥物（如消炎止痛藥或部分胃腸藥）若空腹服用易引起胃部不適；若長輩因故未進食，應先確認是否需搭配少量蘇打餅乾或向藥師諮詢是否順延。",
+      "clinical_guidance_id": "Obat sesudah makan (p.c.) dapat mengiritasi lambung jika diminum saat perut kosong. Jika lansia belum makan, tanyakan kepada apoteker sebelum memberikan obat.",
+      "id_back_to_zh": "飯後藥（p.c.）若空腹服用可能刺激胃部。若長輩尚未進食，給藥前請先詢問藥師。",
+      "fhir_flag": "POST_CIBUM_WITHOUT_MEAL_WARNING",
+      "sources": [
+        "衛生福利部食品藥物管理署（TFDA）正確用藥五大核心能力衛教手冊"
+      ],
+      "version": "2026.1",
+      "effective_date": "2026-01-01",
+      "source_type": "官方衛教手冊"
+    }
+  ]
+}
